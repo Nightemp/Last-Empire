@@ -1,0 +1,25 @@
+:root { --bg:#0a0e17; --card:#121a2b; --line:#24304a; --gold:#d4a937; --text:#e6e9f0; --mut:#8b95ab; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body, #root { margin:0; height:100%; background:var(--bg); color:var(--text); font-family: system-ui, sans-serif; }
+.center { display:grid; place-items:center; height:100%; }
+.app { max-width:480px; margin:0 auto; height:100%; display:flex; flex-direction:column; padding-top:env(safe-area-inset-top); }
+header { padding:10px 12px; background:#0d1424; border-bottom:1px solid var(--gold); }
+.who { display:flex; justify-content:space-between; margin-bottom:6px; } .who span { color:var(--gold); }
+.res { display:grid; grid-template-columns:repeat(5,1fr); gap:4px; }
+.r { background:var(--card); border-radius:8px; padding:4px; text-align:center; font-size:13px; font-weight:600; }
+.r small { display:block; font-size:9px; color:var(--mut); font-weight:400; }
+.r i { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; background:#888; }
+.wood i{background:#a0703a}.metal i{background:#9aa5b8}.gold i{background:var(--gold)}.energy i{background:#4aa3ff}.crystals i{background:#b05cff}
+main { flex:1; overflow:auto; padding:10px 12px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; }
+.card.hot { border-color:var(--gold); } .card.win { border-color:#3aa76d; } .card.lose { border-color:#b34a4a; }
+.row { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.lvl { color:var(--gold); } .sub { color:var(--mut); font-size:13px; margin:4px 0; } .gold { color:var(--gold); }
+.badge { background:var(--gold); color:#000; border-radius:6px; padding:2px 8px; font-size:11px; font-weight:700; }
+button { background:var(--gold); color:#111; border:0; border-radius:10px; padding:10px 12px; font-weight:700; width:100%; margin-top:6px; font-size:13px; }
+.row button { width:auto; margin:0; flex:1; }
+input { width:70px; background:#0a0e17; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px; }
+nav { display:grid; grid-template-columns:repeat(5,1fr); background:#0d1424; border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
+nav button { background:none; color:var(--mut); border-radius:0; margin:0; padding:14px 0; font-weight:600; }
+nav button.on { color:var(--gold); box-shadow:inset 0 2px 0 var(--gold); }
+.err { background:#4a1f1f; padding:8px 12px; font-size:13px; }
