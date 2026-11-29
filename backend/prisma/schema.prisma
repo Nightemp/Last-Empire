@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int        @id @default(autoincrement())
+  telegramId   BigInt     @unique
+  username     String?
+  firstName    String
+  wood         Float      @default(500)
+  metal        Float      @default(500)
+  gold         Float      @default(100)
+  energy       Float      @default(100)
+  crystals     Int        @default(50)
+  lastCollect  DateTime   @default(now())
+  wins         Int        @default(0)
+  battlesCount Int        @default(0)
+  createdAt    DateTime   @default(now())
+  buildings    Building[]
+  units        Unit[]
+  battles      Battle[]
+  purchases    Purchase[]
+}
+
+model Building {
+  id            Int       @id @default(autoincrement())
+  userId        Int
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type          String
+  level         Int       @default(1)
+  upgradeEndsAt DateTime?
+
+  @@unique([userId, type])
+}
+
+model Unit {
+  id     Int    @id @default(autoincrement())
+  userId Int
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type   String
+  count  Int    @default(0)
+
+  @@unique([userId, type])
+}
+
+model Battle {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  myPower     Int
+  enemyPower  Int
+  win         Boolean
+  rewardGold  Int
+  rewardMetal Int
+  createdAt   DateTime @default(now())
+}
+
+model Purchase {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  packId    String
+  crystals  Int
+  stars     Int
+  chargeId  String   @unique
+  status    String   @default("paid")
+  createdAt DateTime @default(now())
+}
