@@ -6,6 +6,7 @@ import { verifyInitData, TgUser } from './auth';
 import { BUILDINGS, UNITS, PACKS, MAX_LEVEL, Cost, upgradeCost, upgradeSecs } from './config';
 import { ApiError, createUser, run, pay, lvl, armyPower, toView, load } from './game';
 import { handleUpdate, setupBot, tgApi } from './tg';
+import { seedCamps, resolveDue, getWorld, attack } from './world';
 
 const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
@@ -116,6 +117,15 @@ app.get('/api/battles', h(async (_req, res) => {
   res.json(await prisma.battle.findMany({ where: { userId: uid(res) }, orderBy: { id: 'desc' }, take: 10 }));
 }));
 
+// --- Карта мира ---
+app.get('/api/world', h(async (_req, res) => {
+  res.json(await getWorld(uid(res)));
+}));
+
+app.post('/api/world/attack', h(async (req, res) => {
+  res.json(await attack(uid(res), String(req.body?.targetType), Number(req.body?.targetId)));
+}));
+
 // --- Магазин ---
 app.get('/api/shop', (_req, res) => res.json(PACKS));
 
@@ -153,4 +163,6 @@ app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
 app.listen(PORT, () => {
   console.log('LAST EMPIRE на порту', PORT);
   setupBot(SECRET).catch((e) => console.error('setupBot:', e.message));
+  seedCamps().catch((e) => console.error('seedCamps:', e));
+  setInterval(() => resolveDue().catch((e) => console.error('resolveDue:', e)), 2000);
 });
