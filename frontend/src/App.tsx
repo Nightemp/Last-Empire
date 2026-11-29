@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, tg } from './api';
+import MapView from './MapView';
 
 const RES: [string, string][] = [['wood', 'Дерево'], ['metal', 'Металл'], ['gold', 'Золото'], ['energy', 'Энергия'], ['crystals', 'Кристаллы']];
 const LABEL: Record<string, string> = Object.fromEntries(RES);
-const TABS: [string, string][] = [['base', 'База'], ['army', 'Армия'], ['battle', 'Бой'], ['shop', 'Магазин'], ['profile', 'Профиль']];
+const TABS: [string, string][] = [['base', 'База'], ['army', 'Армия'], ['map', 'Карта'], ['battle', 'Бой'], ['shop', 'Магазин'], ['profile', 'Профиль']];
 const fmtCost = (c: Record<string, number>) => Object.entries(c).map(([k, v]) => `${v} ${LABEL[k]}`).join(', ');
 const fmtTime = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
@@ -62,7 +63,7 @@ export default function App() {
         })}
 
         {tab === 'army' && (<>
-          <div className="card"><b>Мощь армии: {s.power}</b></div>
+          <div className="card"><b>Мощь армии дома: {s.power}</b></div>
           {s.units.map((u: any) => (
             <div className="card" key={u.type}>
               <div className="row"><b>{u.name}</b><span className="lvl">× {u.count}</span></div>
@@ -74,6 +75,8 @@ export default function App() {
                 </div>)}
             </div>))}
         </>)}
+
+        {tab === 'map' && <MapView onChange={load} />}
 
         {tab === 'battle' && (<>
           <div className="card">
@@ -106,7 +109,7 @@ export default function App() {
             {purchases.length === 0 && <div className="sub">Пока пусто</div>}
             {purchases.map((p) => (<div className="sub" key={p.id}>{new Date(p.createdAt).toLocaleString('ru')} · +{p.crystals} 💎 · {p.stars} Stars{p.status === 'refunded' ? ' (возврат)' : ''}</div>))}
           </div>
-          <div className="card sub">Карта мира, альянсы, рейтинги и боевой пропуск — в разработке.</div>
+          <div className="card sub">Альянсы, рейтинги и боевой пропуск — в разработке.</div>
         </>)}
       </main>
       <nav>{TABS.map(([k, n]) => (<button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{n}</button>))}</nav>
