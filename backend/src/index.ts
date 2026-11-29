@@ -32,19 +32,23 @@ app.post('/telegram/webhook', h(async (req, res) => {
 }));
 
 // --- Авторизация игрока ---
-app.use('/api', h(async (req, res, next: any) => {
-  const a = req.get('authorization') || '';
-  let t: TgUser | null = null;
-  if (a.startsWith('tma ') && BOT_TOKEN) t = verifyInitData(a.slice(4), BOT_TOKEN);
-  else if (!PROD && a.startsWith('dev ')) t = { id: Number(a.slice(4)) || 1, first_name: 'Dev' };
-  if (!t) throw new ApiError(401, 'Не авторизован');
-  const user = (await prisma.user.findUnique({ where: { telegramId: BigInt(t.id) } })) ?? (await createUser(t));
-  res.locals.userId = user.id;
-  next();
-}));
+app.use('/api', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const a = req.get('authorization') || '';
+    let t: TgUser | null = null;
+    if (a.startsWith('tma ') && BOT_TOKEN) t = verifyInitData(a.slice(4), BOT_TOKEN);
+    else if (!PROD && a.startsWith('dev ')) t = { id: Number(a.slice(4)) || 1, first_name: 'Dev' };
+    if (!t) throw new ApiError(401, 'Не авторизован');
+    const user = (await prisma.user.findUnique({ where: { telegramId: BigInt(t.id) } })) ?? (await createUser(t));
+    res.locals.userId = user.id;
+    next();
+  } catch (e) {
+    next(e);
+  }
+});
 
 app.get('/api/state', h(async (_req, res) => {
-  res.json(await run(uid(res), async (tx, u) => toView(u)));
+  res.json(await run(uid(res), async (_tx, u) => toView(u)));
 }));
 
 app.post('/api/buildings/:type/upgrade', h(async (req, res) => {
