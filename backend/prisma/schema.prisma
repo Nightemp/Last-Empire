@@ -20,11 +20,14 @@ model User {
   lastCollect  DateTime   @default(now())
   wins         Int        @default(0)
   battlesCount Int        @default(0)
+  x            Int?
+  y            Int?
   createdAt    DateTime   @default(now())
   buildings    Building[]
   units        Unit[]
   battles      Battle[]
   purchases    Purchase[]
+  marches      March[]
 }
 
 model Building {
@@ -70,4 +73,32 @@ model Purchase {
   chargeId  String   @unique
   status    String   @default("paid")
   createdAt DateTime @default(now())
+}
+
+model Camp {
+  id        Int       @id @default(autoincrement())
+  x         Int
+  y         Int
+  power     Int
+  name      String
+  respawnAt DateTime?
+}
+
+model March {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fromX      Int
+  fromY      Int
+  toX        Int
+  toY        Int
+  targetType String
+  targetId   Int
+  units      Json
+  loot       Json?
+  phase      String   @default("out")
+  startAt    DateTime
+  endAt      DateTime
+
+  @@index([phase, endAt])
 }
