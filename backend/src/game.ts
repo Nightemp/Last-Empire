@@ -66,10 +66,10 @@ export function run<T>(userId: number, fn: (tx: Tx, u: U) => Promise<T>): Promis
 }
 
 export async function pay(tx: Tx, u: U, cost: Cost) {
-  const data: Record<string, { decrement: number }> = {};
+  const data: Prisma.UserUpdateInput = {};
   for (const [k, v] of Object.entries(cost)) {
     if (u[k as Res] < (v as number)) throw new ApiError(400, 'Не хватает ресурсов');
-    data[k] = { decrement: v as number };
+    (data as any)[k] = { decrement: v as number };
   }
   await tx.user.update({ where: { id: u.id }, data });
 }
@@ -81,10 +81,12 @@ export function toView(u: U) {
   const hq = lvl(u, 'hq');
   const barracks = lvl(u, 'barracks');
   const order = Object.keys(BUILDINGS);
+  const today = new Date().toISOString().slice(0, 10);
   return {
     serverTime: Date.now(),
     capacity: capacity(lvl(u, 'warehouse')),
     power: armyPower(u),
+    dailyReady: !u.lastDaily || u.lastDaily.toISOString().slice(0, 10) < today,
     user: {
       id: u.id, name: u.firstName, level: hq, wins: u.wins, battles: u.battlesCount,
       wood: Math.floor(u.wood), metal: Math.floor(u.metal), gold: Math.floor(u.gold),
