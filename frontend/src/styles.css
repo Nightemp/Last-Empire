@@ -23,4 +23,4 @@ nav { display:grid; grid-template-columns:repeat(6,1fr); background:#0d1424; bor
 nav button { background:none; color:var(--mut); border-radius:0; margin:0; padding:14px 0; font-weight:600; font-size:11px; }
 nav button.on { color:var(--gold); box-shadow:inset 0 2px 0 var(--gold); }
 .err { background:#4a1f1f; padding:8px 12px; font-size:13px; }
-.map { width:100%; height:50vh; display:block; border-radius:12px; border:1px solid var(--line); touch-action:none; }
+canvas.stage { width:100%; height:46vh; display:block; border-radius:12px; border:1px solid var(--line); touch-action:none; background:#16233a; margin-bottom:10px; }
