@@ -22,6 +22,8 @@ model User {
   battlesCount Int        @default(0)
   x            Int?
   y            Int?
+  lastDaily    DateTime?
+  shieldUntil  DateTime?
   createdAt    DateTime   @default(now())
   buildings    Building[]
   units        Unit[]
