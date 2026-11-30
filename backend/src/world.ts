@@ -40,7 +40,10 @@ export async function ensurePos(userId: number): Promise<{ x: number; y: number 
     const cx = 1 + rand(W - 2), cy = 1 + rand(W - 2);
     if (occ.every((o) => Math.hypot(o.x - cx, o.y - cy) >= 3)) { x = cx; y = cy; break; }
   }
-  await prisma.user.update({ where: { id: userId }, data: { x, y } });
+  await prisma.user.update({
+    where: { id: userId },
+    data: { x, y, shieldUntil: new Date(Date.now() + 60 * 60 * 1000) },
+  });
   return { x, y };
 }
 
@@ -67,6 +70,7 @@ export async function getWorld(userId: number) {
       id: u.id, name: u.firstName, x: u.x as number, y: u.y as number,
       level: u.buildings[0]?.level ?? 1,
       power: u.units.reduce((s, x) => s + x.count * (UNITS[x.type]?.power ?? 0), 0),
+      shield: !!(u.shieldUntil && u.shieldUntil > now),
     })),
     marches: marches.map((m) => {
       const back = m.phase === 'back';
@@ -78,6 +82,21 @@ export async function getWorld(userId: number) {
       };
     }),
   };
+}
+
+export async function leaders() {
+  const users = await prisma.user.findMany({
+    take: 500,
+    include: { units: true, buildings: { where: { type: 'hq' } } },
+  });
+  return users
+    .map((u) => {
+      const level = u.buildings[0]?.level ?? 1;
+      const p = u.units.reduce((s, x) => s + x.count * (UNITS[x.type]?.power ?? 0), 0);
+      return { id: u.id, name: u.firstName, level, power: p, wins: u.wins, score: p + level * 100 + u.wins * 20 };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 20);
 }
 
 export async function attack(userId: number, targetType: string, targetId: number) {
@@ -92,6 +111,7 @@ export async function attack(userId: number, targetType: string, targetId: numbe
     if (targetId === userId) throw new ApiError(400, 'Это ваша база');
     const p = await prisma.user.findUnique({ where: { id: targetId } });
     if (!p || p.x === null || p.y === null) throw new ApiError(404, 'Игрок не найден');
+    if (p.shieldUntil && p.shieldUntil > new Date()) throw new ApiError(400, 'Игрок под защитой новичка');
     toX = p.x; toY = p.y;
   }
   return run(userId, async (tx, u) => {
@@ -110,6 +130,7 @@ export async function attack(userId: number, targetType: string, targetId: numbe
         phase: 'out', startAt: new Date(now), endAt: new Date(now + secs * 1000),
       },
     });
+    if (targetType === 'player') await tx.user.update({ where: { id: userId }, data: { shieldUntil: null } });
     return { secs };
   });
 }
