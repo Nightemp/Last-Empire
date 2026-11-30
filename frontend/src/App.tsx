@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, tg } from './api';
 import MapView from './MapView';
+import BaseView from './BaseView';
 
 const RES: [string, string][] = [['wood', 'Дерево'], ['metal', 'Металл'], ['gold', 'Золото'], ['energy', 'Энергия'], ['crystals', 'Кристаллы']];
 const LABEL: Record<string, string> = Object.fromEntries(RES);
@@ -16,8 +17,10 @@ export default function App() {
   const [now, setNow] = useState(Date.now());
   const [packs, setPacks] = useState<any[]>([]);
   const [purchases, setPurchases] = useState<any[]>([]);
+  const [leaders, setLeaders] = useState<any[]>([]);
   const [battle, setBattle] = useState<any>(null);
   const [counts, setCounts] = useState<Record<string, number>>({});
+  const [selB, setSelB] = useState('hq');
 
   const apply = (st: any) => { setS(st); setOffset(st.serverTime - Date.now()); };
   const load = useCallback(() => api('/state').then(apply).catch((e) => setErr(e.message)), []);
@@ -27,10 +30,16 @@ export default function App() {
   useEffect(() => { if (s?.buildings.some((b: any) => b.upgradeEndsAt && b.upgradeEndsAt <= now + offset)) load(); }, [now]);
   useEffect(() => {
     if (tab === 'shop') api('/shop').then(setPacks).catch((e) => setErr(e.message));
-    if (tab === 'profile') api('/purchases').then(setPurchases).catch(() => {});
+    if (tab === 'profile') {
+      api('/purchases').then(setPurchases).catch(() => {});
+      api('/leaders').then(setLeaders).catch(() => {});
+    }
   }, [tab]);
 
   if (!s) return <div className="center">{err || 'Загрузка…'}</div>;
+
+  const sb = s.buildings.find((x: any) => x.type === selB) ?? s.buildings[0];
+  const left = sb.upgradeEndsAt ? sb.upgradeEndsAt - (now + offset) : 0;
 
   const buy = (packId: string) => act(async () => {
     const { url } = await api('/shop/invoice', 'POST', { packId });
@@ -48,19 +57,26 @@ export default function App() {
       </header>
       {err && <div className="err" onClick={() => setErr('')}>{err}</div>}
       <main>
-        {tab === 'base' && s.buildings.map((b: any) => {
-          const left = b.upgradeEndsAt ? b.upgradeEndsAt - (now + offset) : 0;
-          return (
-            <div className="card" key={b.type}>
-              <div className="row"><b>{b.name}</b><span className="lvl">ур. {b.level}</span></div>
-              {b.prod && <div className="sub">+{b.prod.perHour}/ч · {LABEL[b.prod.res]} (склад до {s.capacity})</div>}
-              {b.upgradeEndsAt ? <div className="sub gold">Строится… {fmtTime(left)}</div> :
-                b.level >= b.max ? <div className="sub">{b.type === 'hq' ? 'Максимум' : 'Нужен штаб выше'}</div> : (
-                  <button onClick={() => act(() => api(`/buildings/${b.type}/upgrade`, 'POST').then(apply))}>
-                    Улучшить · {fmtCost(b.cost)} · {fmtTime(b.secs * 1000)}
-                  </button>)}
-            </div>);
-        })}
+        {tab === 'base' && (<>
+          {s.dailyReady && (
+            <div className="card hot">
+              <b>Ежедневная награда</b>
+              <div className="sub">300 дерева, 300 металла, 50 золота, 50 энергии, 5 кристаллов</div>
+              <button onClick={() => act(() => api('/daily', 'POST').then(apply))}>Забрать</button>
+            </div>
+          )}
+          <BaseView buildings={s.buildings} selected={selB} onSelect={setSelB} />
+          <div className="card">
+            <div className="row"><b>{sb.name}</b><span className="lvl">ур. {sb.level}</span></div>
+            {sb.prod && <div className="sub">+{sb.prod.perHour}/ч · {LABEL[sb.prod.res]} (склад до {s.capacity})</div>}
+            {sb.upgradeEndsAt ? <div className="sub gold">Строится… {fmtTime(left)}</div> :
+              sb.level >= sb.max ? <div className="sub">{sb.type === 'hq' ? 'Максимум' : 'Нужен штаб выше'}</div> : (
+                <button onClick={() => act(() => api(`/buildings/${sb.type}/upgrade`, 'POST').then(apply))}>
+                  Улучшить · {fmtCost(sb.cost)} · {fmtTime(sb.secs * 1000)}
+                </button>)}
+            <div className="sub">Тапните по зданию на базе, чтобы выбрать его. Вращайте базу пальцем.</div>
+          </div>
+        </>)}
 
         {tab === 'army' && (<>
           <div className="card"><b>Мощь армии дома: {s.power}</b></div>
@@ -80,8 +96,8 @@ export default function App() {
 
         {tab === 'battle' && (<>
           <div className="card">
-            <b>Сражение с противником</b>
-            <div className="sub">Ваша мощь: {s.power}. Результат считает сервер.</div>
+            <b>Тренировочный бой</b>
+            <div className="sub">Мощь: {s.power}. Быстрый бой с отрядом противника, результат считает сервер.</div>
             <button onClick={() => act(async () => { const r = await api('/battle', 'POST'); apply(r.state); setBattle(r.result); })}>В бой</button>
           </div>
           {battle && (
@@ -105,11 +121,19 @@ export default function App() {
             <div className="sub">Уровень {s.user.level} · Мощь армии {s.power}</div>
             <div className="sub">Сражений: {s.user.battles} · Побед: {s.user.wins}</div>
           </div>
+          <div className="card"><b>Рейтинг игроков</b>
+            {leaders.length === 0 && <div className="sub">Пока пусто</div>}
+            {leaders.map((l, i) => (
+              <div className="row sub" key={l.id}>
+                <span>{i + 1}. {l.name} · ур. {l.level}</span>
+                <span className="lvl">{l.score}</span>
+              </div>))}
+          </div>
           <div className="card"><b>История платежей</b>
             {purchases.length === 0 && <div className="sub">Пока пусто</div>}
             {purchases.map((p) => (<div className="sub" key={p.id}>{new Date(p.createdAt).toLocaleString('ru')} · +{p.crystals} 💎 · {p.stars} Stars{p.status === 'refunded' ? ' (возврат)' : ''}</div>))}
           </div>
-          <div className="card sub">Альянсы, рейтинги и боевой пропуск — в разработке.</div>
+          <div className="card sub">Альянсы и боевой пропуск — в разработке.</div>
         </>)}
       </main>
       <nav>{TABS.map(([k, n]) => (<button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{n}</button>))}</nav>
