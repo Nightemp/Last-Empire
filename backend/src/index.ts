@@ -6,7 +6,7 @@ import { verifyInitData, TgUser } from './auth';
 import { BUILDINGS, UNITS, PACKS, MAX_LEVEL, Cost, upgradeCost, upgradeSecs } from './config';
 import { ApiError, createUser, run, pay, lvl, armyPower, toView, load } from './game';
 import { handleUpdate, setupBot, tgApi } from './tg';
-import { seedCamps, resolveDue, getWorld, attack } from './world';
+import { seedCamps, resolveDue, getWorld, attack, leaders } from './world';
 
 const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
@@ -86,7 +86,7 @@ app.post('/api/units/train', h(async (req, res) => {
   }));
 }));
 
-// --- Бой: весь расчёт на сервере ---
+// --- Тренировочный бой: весь расчёт на сервере ---
 const lastBattle = new Map<number, number>();
 app.post('/api/battle', h(async (_req, res) => {
   const id = uid(res);
@@ -124,6 +124,29 @@ app.get('/api/world', h(async (_req, res) => {
 
 app.post('/api/world/attack', h(async (req, res) => {
   res.json(await attack(uid(res), String(req.body?.targetType), Number(req.body?.targetId)));
+}));
+
+// --- Ежедневная награда и рейтинг ---
+app.post('/api/daily', h(async (_req, res) => {
+  res.json(await run(uid(res), async (tx, u) => {
+    const today = new Date().toISOString().slice(0, 10);
+    if (u.lastDaily && u.lastDaily.toISOString().slice(0, 10) >= today) {
+      throw new ApiError(400, 'Награда уже получена сегодня');
+    }
+    await tx.user.update({
+      where: { id: u.id },
+      data: {
+        lastDaily: new Date(),
+        wood: { increment: 300 }, metal: { increment: 300 },
+        gold: { increment: 50 }, energy: { increment: 50 }, crystals: { increment: 5 },
+      },
+    });
+    return toView(await load(tx, u.id));
+  }));
+}));
+
+app.get('/api/leaders', h(async (_req, res) => {
+  res.json(await leaders());
 }));
 
 // --- Магазин ---
